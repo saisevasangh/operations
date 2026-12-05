@@ -1,0 +1,68 @@
+import { describe, expect, it } from "vitest";
+import { addDays, daysBetween, fyOf, fyRange, istDate, nextAnniversary } from "./dates";
+import { friendly } from "./errors";
+import { normPhone, waLink, PAN_RE, UPI_RE, upiLink } from "./format";
+import { rupeesInWords } from "./words";
+
+describe("dates (IST, not server time)", () => {
+  it("uses the Indian financial year", () => {
+    expect(fyOf("2026-03-31")).toBe("2025-26");
+    expect(fyOf("2026-04-01")).toBe("2026-27");
+    expect(fyRange("2026-27")).toEqual({ from: "2026-04-01", to: "2027-03-31" });
+  });
+  it("treats 23:30 UTC as the next day in India", () => {
+    expect(istDate(new Date("2026-12-04T23:30:00Z"))).toBe("2026-12-05");
+    expect(istDate(new Date("2026-12-04T18:00:00Z"))).toBe("2026-12-04");
+  });
+  it("adds days across month and year ends", () => {
+    expect(addDays("2026-12-31", 1)).toBe("2027-01-01");
+    expect(addDays("2026-03-01", -1)).toBe("2026-02-28");
+    expect(daysBetween("2026-12-01", "2026-12-25")).toBe(24);
+  });
+  it("finds the next anniversary and years elapsed", () => {
+    expect(nextAnniversary("2020-12-10", "2026-12-05")).toEqual({ days: 5, years: 6 });
+    expect(nextAnniversary("2020-12-01", "2026-12-05")).toEqual({ days: 361, years: 7 });
+  });
+});
+
+describe("format", () => {
+  it("normalises Indian phone numbers", () => {
+    expect(normPhone("+91 98480 11223")).toBe("9848011223");
+    expect(normPhone("098480-11223")).toBe("9848011223");
+    expect(normPhone("12345")).toBe("12345");
+  });
+  it("builds WhatsApp links with country code and encoded text", () => {
+    expect(waLink("98480 11223", "Hi & bye")).toBe("https://wa.me/919848011223?text=Hi%20%26%20bye");
+    expect(waLink("123", "x")).toBeNull();
+  });
+  it("validates PAN and UPI", () => {
+    expect(PAN_RE.test("ABCPR1234K")).toBe(true);
+    expect(PAN_RE.test("abcpr1234k")).toBe(false);
+    expect(UPI_RE.test("saiseva@okhdfc")).toBe(true);
+    expect(UPI_RE.test("nope")).toBe(false);
+    expect(upiLink("a@b", "Sai Seva", 500)).toContain("am=500");
+  });
+});
+
+describe("rupees in words (Indian system)", () => {
+  it.each([
+    [0, "Zero Rupees Only"],
+    [25000, "Twenty Five Thousand Rupees Only"],
+    [100000, "One Lakh Rupees Only"],
+    [1234567, "Twelve Lakh Thirty Four Thousand Five Hundred Sixty Seven Rupees Only"],
+    [10000000, "One Crore Rupees Only"],
+    [500.5, "Five Hundred Rupees and Fifty Paise Only"],
+  ])("%s", (n, w) => expect(rupeesInWords(n)).toBe(w));
+});
+
+describe("friendly database errors", () => {
+  it("translates business-rule exceptions", () => {
+    expect(friendly({ message: "insufficient_stock: only 5 in stock" })).toMatch(/Not enough stock/);
+    expect(friendly({ message: "fund_exceeded: only 500.00 left from that donation" })).toMatch(/500\.00/);
+  });
+  it("translates RLS and unique violations without leaking internals", () => {
+    expect(friendly({ code: "42501", message: "new row violates row-level security policy" })).toMatch(/not allowed/);
+    expect(friendly({ code: "23505", message: 'duplicate key value violates unique constraint "donor_bookings_slot_uq"' })).toMatch(/just been booked/);
+    expect(friendly({ message: 'relation "x" does not exist' })).toBe("Something went wrong. Please try again.");
+  });
+});

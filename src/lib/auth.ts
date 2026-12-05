@@ -1,0 +1,25 @@
+import "server-only";
+import { cache } from "react";
+import { redirect } from "next/navigation";
+import { sb } from "./supabase/server";
+
+import { ALL, BOSS, BUY, FIN, FRONT, KIT, type Role } from "./auth-roles";
+export { ALL, BOSS, BUY, FIN, FRONT, KIT };
+export type { Role };
+export type Me = { id: string; name: string; role: Role };
+
+
+/** The signed-in user's profile, resolved by the database (whoami) so a disabled account is locked out at once. */
+export const getMe = cache(async (): Promise<Me | null> => {
+  const s = await sb();
+  const { data } = await s.rpc("whoami");
+  const row = Array.isArray(data) ? data[0] : data;
+  return row ? { id: row.id, name: row.full_name || "User", role: row.role as Role } : null;
+});
+
+export async function requireMe(roles?: Role[]): Promise<Me> {
+  const me = await getMe();
+  if (!me) redirect("/auth/signout?next=" + encodeURIComponent("/login?e=disabled"));
+  if (roles && !roles.includes(me.role)) redirect("/?denied=1");
+  return me;
+}

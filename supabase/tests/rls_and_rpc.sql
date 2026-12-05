@@ -1,0 +1,109 @@
+\set ON_ERROR_STOP on
+-- helper: run a statement as a user and expect it to FAIL with a message fragment
+create or replace function pg_temp.expect_fail(sql text, frag text) returns void language plpgsql as $$
+begin
+  begin execute sql; exception when others then
+    if sqlerrm ilike '%'||frag||'%' then return; end if;
+    raise exception 'FAILED with unexpected error [%] for: %', sqlerrm, sql;
+  end;
+  raise exception 'EXPECTED FAILURE but succeeded: %', sql;
+end $$;
+
+insert into auth.users(id,email) values
+ ('00000000-0000-0000-0000-0000000000a1','admin@x'),('00000000-0000-0000-0000-0000000000b2','kitchen@x'),
+ ('00000000-0000-0000-0000-0000000000c3','front@x'),('00000000-0000-0000-0000-0000000000d4','acct@x');
+select 'first user is admin' as t, role from public.profiles where id='00000000-0000-0000-0000-0000000000a1';
+update public.profiles set role='kitchen'    where id='00000000-0000-0000-0000-0000000000b2';
+update public.profiles set role='accountant' where id='00000000-0000-0000-0000-0000000000d4';
+insert into public.inventory_items(name,unit,reorder_at,price,category) values ('Rice','kg',100,52,'Grains'),('LPG','pcs',2,1100,'Fuel');
+insert into public.suppliers(name) values ('Traders');
+
+-- ===== kitchen =====
+set role authenticated; set request.jwt.claim.sub='00000000-0000-0000-0000-0000000000b2';
+select public.apply_stock_movement((select id from public.inventory_items where name='Rice'),'in',50,'buy');
+do $$ begin assert (select qty from public.inventory_items where name='Rice')=50, 'stock in'; end $$;
+select pg_temp.expect_fail($$select public.apply_stock_movement((select id from public.inventory_items where name='Rice'),'out',80,'use')$$,'insufficient_stock');
+select pg_temp.expect_fail($$update public.inventory_items set qty=9999 where name='Rice'$$,'permission denied');
+select pg_temp.expect_fail($$insert into public.stock_movements(item_id,kind,qty,reason) select id,'in',5,'buy' from public.inventory_items$$,'permission denied');
+select pg_temp.expect_fail($$select count(*) from public.donations$$,'permission denied') where false;
+do $$ begin assert (select count(*) from public.donations)=0, 'kitchen sees no donations'; assert (select count(*) from public.care_notes)=0; end $$;
+select pg_temp.expect_fail($$select public.record_donation('A','9999999999','cash',100)$$,'forbidden');
+select pg_temp.expect_fail($$select public.set_user_role('00000000-0000-0000-0000-0000000000c3','admin')$$,'forbidden');
+
+-- PO + partial receive + over-receive
+do $$ declare po uuid; ln uuid; begin
+  po := public.create_po((select id from public.suppliers limit 1), jsonb_build_array(jsonb_build_object('item_id',(select id from public.inventory_items where name='Rice'),'qty',100)));
+  select id into ln from public.po_lines where po_id=po;
+  perform public.receive_po(po, null, jsonb_build_array(jsonb_build_object('po_line_id',ln,'qty',60)), 0);
+  assert (select status from public.purchase_orders where id=po)='sent', 'partial stays open';
+  assert (select qty from public.inventory_items where name='Rice')=110, 'stock 50+60';
+  begin perform public.receive_po(po, null, jsonb_build_array(jsonb_build_object('po_line_id',ln,'qty',60)), 0); raise exception 'should fail'; exception when others then assert sqlerrm like 'over_received%', sqlerrm; end;
+  perform public.receive_po(po, null, jsonb_build_array(jsonb_build_object('po_line_id',ln,'qty',40)), 0);
+  assert (select status from public.purchase_orders where id=po)='received', 'closes when full';
+end $$;
+reset role;
+
+-- ===== accountant: receipts, funds, expenses =====
+set role authenticated; set request.jwt.claim.sub='00000000-0000-0000-0000-0000000000d4';
+do $$ declare a record; b record; c record; d uuid; begin
+  select * into a from public.record_donation('Sunita Rao','+91 99890 45678','cash',25000,'meal',public.ist_today(),'abcpr1234k');
+  select * into b from public.record_donation('Sunita R','99890 45678','upi',500,null,public.ist_today());
+  select * into c from public.record_donation('Late','1111111111','cash',10,null,'2020-03-31'::date);
+  assert a.receipt_no = 'SSS/'||public.fy_of(public.ist_today())||'/0001', a.receipt_no;
+  assert b.receipt_no = 'SSS/'||public.fy_of(public.ist_today())||'/0002', b.receipt_no;
+  assert c.receipt_no = 'SSS/2019-20/0001', c.receipt_no;
+  assert (select count(*) from public.donors where phone_digits='9989045678')=1, 'same donor matched by phone';
+  assert (select pan from public.donors where phone_digits='9989045678')='ABCPR1234K', 'pan upper-cased';
+  -- fund overspend
+  insert into public.expenses(category,amount,vendor,fund_donation_id) values ('Food',24000,'V',a.id);
+  begin insert into public.expenses(category,amount,vendor,fund_donation_id) values ('Food',2000,'V',a.id); raise exception 'should fail';
+  exception when others then assert sqlerrm like 'fund_exceeded%', sqlerrm; end;
+end $$;
+select pg_temp.expect_fail($$update public.donations set amount=1 where receipt_no like '%0001' $$,'permission denied');
+select pg_temp.expect_fail($$delete from public.donations$$,'permission denied');
+select pg_temp.expect_fail($$delete from public.expenses$$,'permission denied');
+select pg_temp.expect_fail($$select public.void_donation((select id from public.donations limit 1),'oops')$$,'forbidden');
+select pg_temp.expect_fail($$select public.approve_expense((select id from public.expenses limit 1))$$,'forbidden');
+select pg_temp.expect_fail($$select * from public.audit_log where false; delete from public.audit_log$$,'permission denied');
+reset role;
+
+-- ===== admin: void, approve, roles =====
+set role authenticated; set request.jwt.claim.sub='00000000-0000-0000-0000-0000000000a1';
+select pg_temp.expect_fail($$select public.void_donation((select id from public.donations where receipt_no like '%/0001' and fy=public.fy_of(public.ist_today())),'dup')$$,'fund_in_use');
+select public.void_donation((select id from public.donations where receipt_no like '%0002' ),'entered twice');
+select public.approve_expense((select id from public.expenses limit 1));
+select public.set_user_role('00000000-0000-0000-0000-0000000000c3','frontdesk',true);
+select pg_temp.expect_fail($$select public.set_user_role('00000000-0000-0000-0000-0000000000a1','kitchen')$$,'cannot_demote_self');
+do $$ begin assert (select count(*) from public.audit_log where table_name='donations')>=3, 'audit captured donations'; end $$;
+reset role;
+
+-- ===== front desk: booking slot uniqueness, no finance =====
+set role authenticated; set request.jwt.claim.sub='00000000-0000-0000-0000-0000000000c3';
+insert into public.donor_bookings(name,donation_type,visit_date,slot_hour) values ('A','Meal',current_date+3,10);
+select pg_temp.expect_fail($$insert into public.donor_bookings(name,donation_type,visit_date,slot_hour) values ('B','Meal',current_date+3,10)$$,'donor_bookings_slot_uq');
+select pg_temp.expect_fail($$insert into public.donor_bookings(name,donation_type,visit_date,slot_hour) values ('B','Meal',current_date-1,10)$$,'slot_in_past');
+update public.donor_bookings set status='cancelled' where name='A';
+insert into public.donor_bookings(name,donation_type,visit_date,slot_hour) values ('B','Meal',current_date+3,10);   -- freed slot reusable
+do $$ begin assert (select count(*) from public.expenses)=0 and (select count(*) from public.staff)=0, 'front desk blind to money/staff'; end $$;
+select pg_temp.expect_fail($$update public.settings set approval_limit=1$$,'') where false;
+do $$ begin update public.settings set approval_limit=1; assert (select approval_limit from public.settings)=10000, 'frontdesk cannot change settings'; end $$;
+reset role;
+
+-- ===== meal feedback =====
+set role authenticated; set request.jwt.claim.sub='00000000-0000-0000-0000-0000000000b2';
+insert into public.meal_feedback(meal,respondent,rating,comment) values ('Lunch','teacher',4,'Good'),('Lunch','student',5,null);
+select pg_temp.expect_fail($$insert into public.meal_feedback(meal,respondent,rating) values ('Lunch','student',6)$$,'meal_feedback_rating_check');
+select pg_temp.expect_fail($$insert into public.meal_feedback(meal,respondent,rating) values ('Lunch','parent',3)$$,'meal_feedback_respondent_check');
+reset role;
+set role authenticated; set request.jwt.claim.sub='00000000-0000-0000-0000-0000000000d4';
+do $$ begin assert (select count(*) from public.meal_feedback)=0, 'accountant cannot read feedback'; end $$;
+select pg_temp.expect_fail($$insert into public.meal_feedback(meal,respondent,rating) values ('Lunch','student',3)$$,'row-level security');
+reset role;
+set role anon; select pg_temp.expect_fail($$select * from public.meal_feedback$$,'permission denied'); reset role;
+
+-- ===== anon: nothing at all =====
+set role anon;
+select pg_temp.expect_fail($$select * from public.visitors$$,'permission denied');
+select pg_temp.expect_fail($$select * from public.settings$$,'permission denied');
+reset role;
+select 'ALL DATABASE TESTS PASSED' as result;
