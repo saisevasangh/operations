@@ -2,6 +2,7 @@
 import { useState, useTransition, type ReactNode } from "react";
 import { Modal } from "./Modal";
 import { useToast } from "./Toast";
+import { Spinner } from "./Spinner";
 import type { Result } from "@/lib/action";
 
 export type Opt = { value: string; label: string };
@@ -72,6 +73,7 @@ export function FormModal({ title, sub, fields, initial, submitLabel = "Save", a
           });
         }}
       >
+        <fieldset className="fs" disabled={pending}>
         <div className="fg">
           {fields.map((f) => (
             <label key={f.name} className={"f" + (f.wide || f.type === "textarea" ? " w" : "")}>
@@ -80,11 +82,12 @@ export function FormModal({ title, sub, fields, initial, submitLabel = "Save", a
             </label>
           ))}
         </div>
+        </fieldset>
         {children}
         {err && <p role="alert" style={{ color: "var(--bad)", fontWeight: 600, margin: "0 0 10px" }}>{err}</p>}
         <div className="mf">
-          <button type="button" className="btn" onClick={onClose}>Cancel</button>
-          <button className="btn p" disabled={pending}>{pending ? "Saving…" : submitLabel}</button>
+          <button type="button" className="btn" disabled={pending} onClick={onClose}>Cancel</button>
+          <button className="btn p" disabled={pending} aria-busy={pending}>{pending ? <><Spinner />Saving…</> : submitLabel}</button>
         </div>
       </form>
     </Modal>

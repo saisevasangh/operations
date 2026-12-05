@@ -2,6 +2,7 @@
 import { useState, useTransition } from "react";
 import { Modal } from "./Modal";
 import { useToast } from "./Toast";
+import { Spinner } from "./Spinner";
 import type { Result } from "@/lib/action";
 
 /** One-click server action with optional confirmation and a friendly error toast. */
@@ -16,12 +17,12 @@ export function ActionButton({ label, action, confirm, confirmLabel, small = tru
   return (
     <>
       <button type="button" className={"btn" + (small ? " s" : "") + (primary ? " p" : "")} style={danger ? { color: "var(--bad)" } : undefined}
-        disabled={pending} onClick={() => (confirm ? setAsk(true) : go())}>{pending ? "…" : label}</button>
+        disabled={pending} aria-busy={pending} onClick={() => (confirm ? setAsk(true) : go())}>{pending ? <><Spinner />{label}</> : label}</button>
       {ask && confirm && (
         <Modal title={confirm.title} sub={confirm.body} onClose={() => setAsk(false)}>
           <div className="mf">
-            <button className="btn" onClick={() => setAsk(false)}>Cancel</button>
-            <button className="btn p" disabled={pending} onClick={go}>{confirmLabel ?? label}</button>
+            <button className="btn" disabled={pending} onClick={() => setAsk(false)}>Cancel</button>
+            <button className="btn p" disabled={pending} aria-busy={pending} onClick={go}>{pending ? <><Spinner />Working…</> : (confirmLabel ?? label)}</button>
           </div>
         </Modal>
       )}

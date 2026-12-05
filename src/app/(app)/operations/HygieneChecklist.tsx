@@ -1,4 +1,5 @@
 "use client";
+import { Spinner } from "@/components/Spinner";
 import { useState, useTransition } from "react";
 import { saveHygiene } from "./actions";
 import { useToast } from "@/components/Toast";
@@ -16,7 +17,7 @@ export function HygieneChecklist({ items, initial }: { items: string[]; initial:
           <input type="checkbox" checked={c[i]} onChange={() => setC(c.map((x, j) => (j === i ? !x : x)))} style={{ width: 22, height: 22, accentColor: "var(--brand)" }} />
         </label>))}
       <div className="row"><b>{done} of {items.length} done</b>
-        <button className="btn p" disabled={pending} onClick={() => start(async () => { const r = await saveHygiene(c); toast(r.ok ? (r.msg ?? "Saved") : r.error); })}>{pending ? "Saving…" : "Save checklist"}</button></div>
+        <button className="btn p" disabled={pending} onClick={() => start(async () => { const r = await saveHygiene(c); toast(r.ok ? (r.msg ?? "Saved") : r.error); })}>{pending ? <><Spinner />Saving…</> : "Save checklist"}</button></div>
     </div>
   );
 }

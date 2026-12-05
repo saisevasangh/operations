@@ -1,6 +1,7 @@
 "use client";
 import { useState, useTransition } from "react";
 import { useToast } from "./Toast";
+import { Spinner } from "./Spinner";
 import type { Result } from "@/lib/action";
 
 type Item = { href: string; label: string; roles: string[] };
@@ -40,7 +41,7 @@ export function MenuAccessForm({ roles, items, hidden, save }: {
           </tbody>
         </table>
       </div>
-      <div className="act" style={{ marginTop: 12 }}><button className="btn p" type="button" onClick={submit} disabled={pending}>{pending ? "Saving…" : "Save menu access"}</button></div>
+      <div className="act" style={{ marginTop: 12 }}><button className="btn p" type="button" onClick={submit} disabled={pending}>{pending ? <><Spinner />Saving…</> : "Save menu access"}</button></div>
     </div>
   );
 }
