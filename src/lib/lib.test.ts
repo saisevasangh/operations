@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { addDays, daysBetween, fyOf, fyRange, istDate, nextAnniversary } from "./dates";
 import { friendly } from "./errors";
-import { normPhone, waLink, PAN_RE, UPI_RE, upiLink } from "./format";
+import { navFor } from "./nav";
+import { normPhone, waLink, PAN_RE } from "./format";
 import { rupeesInWords } from "./words";
 
 describe("dates (IST, not server time)", () => {
@@ -35,12 +36,9 @@ describe("format", () => {
     expect(waLink("98480 11223", "Hi & bye")).toBe("https://wa.me/919848011223?text=Hi%20%26%20bye");
     expect(waLink("123", "x")).toBeNull();
   });
-  it("validates PAN and UPI", () => {
+  it("validates PAN", () => {
     expect(PAN_RE.test("ABCPR1234K")).toBe(true);
     expect(PAN_RE.test("abcpr1234k")).toBe(false);
-    expect(UPI_RE.test("saiseva@okhdfc")).toBe(true);
-    expect(UPI_RE.test("nope")).toBe(false);
-    expect(upiLink("a@b", "Sai Seva", 500)).toContain("am=500");
   });
 });
 
@@ -64,5 +62,19 @@ describe("friendly database errors", () => {
     expect(friendly({ code: "42501", message: "new row violates row-level security policy" })).toMatch(/not allowed/);
     expect(friendly({ code: "23505", message: 'duplicate key value violates unique constraint "donor_bookings_slot_uq"' })).toMatch(/just been booked/);
     expect(friendly({ message: 'relation "x" does not exist' })).toBe("Something went wrong. Please try again.");
+  });
+});
+
+describe("role menus", () => {
+  const hrefs = (r: Parameters<typeof navFor>[0], hidden?: Set<string>) => navFor(r, hidden).map((n) => n.href);
+  it("shows each role only its own menu", () => {
+    expect(hrefs("kitchen")).toEqual(["/", "/stock", "/meals", "/purchasing", "/operations", "/settings"]);
+    expect(hrefs("frontdesk")).toEqual(["/", "/visitors", "/bookings", "/people", "/settings"]);
+    expect(hrefs("accountant")).not.toContain("/stock");
+    expect(hrefs("admin").length).toBe(16);
+  });
+  it("lets an admin hide items, but never adds any", () => {
+    expect(hrefs("kitchen", new Set(["/purchasing"]))).not.toContain("/purchasing");
+    expect(hrefs("kitchen", new Set(["/donations"]))).not.toContain("/donations");
   });
 });

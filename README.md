@@ -15,7 +15,7 @@ the database, and a tamper-resistant audit trail.
 3. `cp .env.example .env.local` and fill it in (Supabase URL/anon/service-role keys, Upstash Redis URL/token, QStash keys, site URL).
 4. `npm install && npm run dev`.
 5. **Create the first user** in Supabase *Authentication → Users → Add user*. The first account becomes **admin**
-   automatically. Sign in, then use *Settings → Users & roles* to add everyone else.
+   automatically. Sign in, then use *Settings → Users & roles* to add everyone else. Use *Settings → Menu access* to choose which menu items each role sees (it can only narrow a role's built-in access).
 6. **Deploy** to Vercel (add the same env vars). Then once: `APP_URL=https://your-app QSTASH_TOKEN=… npx tsx scripts/setup-qstash.ts`
    to schedule the 7 pm IST daily summary.
 7. **Move your old data** (optional): in the old app *Settings → Export backup*, then
@@ -62,7 +62,7 @@ Optional but recommended: a free **Cloudflare Turnstile** key on the public form
 
 Ported: home dashboard, stock (in/out, shopping list, movements), meals log, weekly menu + recipes + "can we cook this week",
 visitors (check-in/out, photo, pre-register, passes, gate QR, public self check-in), donor bookings (calendar, public booking page, reminders),
-donations & donors (receipts with numbering and amount in words, void, PAN, FCRA/in-kind wording, monthly sponsors, UPI QR, donor impact page),
+donations & donors (receipts with numbering and amount in words, void, PAN, FCRA/in-kind wording, monthly sponsors, Razorpay payment QR/link, donor impact page),
 expenses (approvals, budget vs actual, fund linking), purchasing (suppliers, POs, partial receive + bill photo, WhatsApp),
 beneficiaries/volunteers/shifts/attendance/certificates, hygiene checklist, equipment & service log, care notes + consent, staff with daily attendance sheet and monthly grid, compliance, outreach,
 **meal feedback from teachers and students** (1–5 stars + comment, shown as Teacher / Student columns in the meal log, with a Feedback tab and averages),
@@ -73,14 +73,14 @@ festival-wish and donor-use broadcast tools, supplier price lists UI (the data m
 offline-first use (the old app worked with no internet; this one needs a connection to save, and says so in the top bar).
 
 ## 5. Tests
-- `npm test`: unit tests for dates (IST + financial year), phone/WhatsApp/PAN/UPI helpers, rupees-in-words, error translation.
+- `npm test`: unit tests for dates (IST + financial year), phone/WhatsApp/PAN helpers, rupees-in-words, error translation.
 - `supabase/tests/rls_and_rpc.sql`: runs against plain Postgres (`stub_supabase.sql` stands in for Supabase's auth schema):
   per-role access, blocked direct writes, stock safety, partial receipts, receipt numbering, void rules, fund overspend, audit, booking uniqueness, anon lockout.
 - CI (`.github/workflows/ci.yml`) runs typecheck, tests, build and the database tests on every push.
 
 ## 6. Layout
 ```
-supabase/migrations   schema → RLS → functions → storage → meal feedback      supabase/tests   database tests
+supabase/migrations   schema → RLS → functions → storage → meal feedback → Razorpay link → menu access      supabase/tests   database tests
 src/lib               env, dates (IST), supabase clients, redis, ratelimit, cache, action wrapper, resource registry
 src/app/(app)         signed-in pages + server actions         src/app/api/public   rate-limited public routes
 src/app/book|checkin  public pages                              scripts            legacy import, QStash schedule

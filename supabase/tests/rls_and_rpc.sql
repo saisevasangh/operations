@@ -101,6 +101,23 @@ select pg_temp.expect_fail($$insert into public.meal_feedback(meal,respondent,ra
 reset role;
 set role anon; select pg_temp.expect_fail($$select * from public.meal_feedback$$,'permission denied'); reset role;
 
+-- ===== menu access: only an admin may change it; everyone can read it =====
+set role authenticated; set request.jwt.claim.sub='00000000-0000-0000-0000-0000000000b2';  -- kitchen
+select pg_temp.expect_fail($$select public.save_menu_access('[{"role":"kitchen","href":"/stock"}]'::jsonb)$$,'forbidden');
+select pg_temp.expect_fail($$insert into public.menu_hidden(role,href) values ('kitchen','/stock')$$,'row-level security');
+reset role;
+set role authenticated; set request.jwt.claim.sub='00000000-0000-0000-0000-0000000000a1';  -- admin
+select public.save_menu_access('[{"role":"kitchen","href":"/purchasing"},{"role":"accountant","href":"/reports"}]'::jsonb);
+do $$ begin assert (select count(*) from public.menu_hidden)=2, 'two rules saved'; end $$;
+select public.save_menu_access('[{"role":"kitchen","href":"/purchasing"}]'::jsonb);   -- replaces the whole set
+do $$ begin assert (select count(*) from public.menu_hidden)=1, 'rule set replaced'; end $$;
+select pg_temp.expect_fail($$insert into public.menu_hidden(role,href) values ('admin','/stock')$$,'row-level security');  -- admin can never be locked out
+reset role;
+set role authenticated; set request.jwt.claim.sub='00000000-0000-0000-0000-0000000000b2';  -- kitchen can read the rules for its own sidebar
+do $$ begin assert (select count(*) from public.menu_hidden where role='kitchen')=1, 'kitchen can read its rule'; end $$;
+reset role;
+set role anon; select pg_temp.expect_fail($$select * from public.menu_hidden$$,'permission denied'); reset role;
+
 -- ===== anon: nothing at all =====
 set role anon;
 select pg_temp.expect_fail($$select * from public.visitors$$,'permission denied');

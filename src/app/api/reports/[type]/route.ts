@@ -1,3 +1,4 @@
+import { getHidden } from "@/lib/menu-access";
 import ExcelJS from "exceljs";
 import { NextResponse } from "next/server";
 import { getMe } from "@/lib/auth";
@@ -22,7 +23,7 @@ function sheet(wb: ExcelJS.Workbook, name: string, cols: Col[], rows: Record<str
 
 export async function GET(req: Request, { params }: { params: Promise<{ type: string }> }) {
   const me = await getMe();
-  if (!me || !FIN.includes(me.role)) return new NextResponse("Forbidden", { status: 403 });
+  if (!me || !FIN.includes(me.role) || (await getHidden(me.role)).has("/reports")) return new NextResponse("Forbidden", { status: 403 });
   if (!(await limit("export", me.id)).ok) return new NextResponse("Too many exports. Wait a minute.", { status: 429 });
   const { type } = await params;
   const q = new URL(req.url).searchParams, today = todayIST();

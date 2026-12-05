@@ -6,7 +6,7 @@ import { View, Section } from "@/components/ui";
 import { money, waShare } from "@/lib/format";
 
 export default async function Outreach() {
-  const me = await requireMe(BOSS);
+  const me = await requireMe(BOSS, "/outreach");
   const s = await sb();
   const { data } = await s.from("inventory_items").select("name,unit,qty,reorder_at,price").eq("active", true);
   const need = (data ?? []).filter((i) => Number(i.qty) <= Number(i.reorder_at)).map((i) => ({ ...i, q: Math.max(1, Math.ceil(Number(i.reorder_at) * 2 - Number(i.qty))) }));

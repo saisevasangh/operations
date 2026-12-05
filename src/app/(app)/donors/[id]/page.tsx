@@ -9,7 +9,7 @@ import { money, waLink } from "@/lib/format";
 
 /** "Where did my money go?" — expenses paid from this donor's gifts. */
 export default async function DonorImpact({ params }: { params: Promise<{ id: string }> }) {
-  await requireMe(FIN);
+  await requireMe(FIN, "/donations");
   const { id } = await params;
   const s = await sb();
   const { data: donor } = await s.from("donors").select("*").eq("id", id).single();

@@ -12,7 +12,7 @@ import { saveResource, deleteResource } from "../resource-actions";
 import { approveExpense } from "./actions";
 
 export default async function Expenses({ searchParams }: { searchParams: Promise<{ tab?: string; p?: string }> }) {
-  const me = await requireMe(FIN);
+  const me = await requireMe(FIN, "/expenses");
   const sp = await searchParams, tab = sp.tab ?? "Expenses", per = sp.p ?? "This month";
   const s = await sb(), today = todayIST();
   const from = per === "This month" ? today.slice(0, 7) + "-01" : per === "This year" ? fyRange(fyOf(today)).from : "2000-01-01";

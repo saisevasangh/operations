@@ -8,7 +8,7 @@ import { money } from "@/lib/format";
 import { setStaffAttendance } from "./actions";
 
 export default async function Staff({ searchParams }: { searchParams: Promise<{ tab?: string; d?: string; m?: string }> }) {
-  const me = await requireMe(BOSS);
+  const me = await requireMe(BOSS, "/staff");
   const sp = await searchParams, tab = sp.tab ?? "Staff", today = todayIST();
   const s = await sb();
   const { data: staff } = await s.from("staff").select("id,name,role,salary").eq("active", true).order("name");

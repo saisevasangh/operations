@@ -11,7 +11,7 @@ import { scheduleShift, markShift } from "./actions";
 import { AttendanceList } from "./AttendanceList";
 
 export default async function People({ searchParams }: { searchParams: Promise<{ tab?: string; d?: string; m?: string }> }) {
-  const me = await requireMe(FRONT);
+  const me = await requireMe(FRONT, "/people");
   const sp = await searchParams, tab = sp.tab ?? "Beneficiaries", today = todayIST();
   const s = await sb();
   let body;

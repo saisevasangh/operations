@@ -4,7 +4,7 @@ import { Qr } from "@/components/Qr";
 import { PrintButton } from "@/components/ActionButton";
 
 export default async function GateQr() {
-  await requireMe(FRONT);
+  await requireMe(FRONT, "/visitors");
   const h = await headers();
   const base = process.env.NEXT_PUBLIC_SITE_URL ?? `https://${h.get("host")}`;
   return (

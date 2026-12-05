@@ -2,6 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { redirect } from "next/navigation";
 import { sb } from "./supabase/server";
+import { getHidden } from "./menu-access";
 
 import { ALL, BOSS, BUY, FIN, FRONT, KIT, type Role } from "./auth-roles";
 export { ALL, BOSS, BUY, FIN, FRONT, KIT };
@@ -17,9 +18,11 @@ export const getMe = cache(async (): Promise<Me | null> => {
   return row ? { id: row.id, name: row.full_name || "User", role: row.role as Role } : null;
 });
 
-export async function requireMe(roles?: Role[]): Promise<Me> {
+/** `menu` is the sidebar item this page belongs to; if an admin has hidden it for the user's role, the page is closed too. */
+export async function requireMe(roles?: Role[], menu?: string): Promise<Me> {
   const me = await getMe();
   if (!me) redirect("/auth/signout?next=" + encodeURIComponent("/login?e=disabled"));
   if (roles && !roles.includes(me.role)) redirect("/?denied=1");
+  if (menu && (await getHidden(me.role)).has(menu)) redirect("/?denied=1");
   return me;
 }

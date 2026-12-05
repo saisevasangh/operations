@@ -7,7 +7,7 @@ import { fmtDay } from "@/lib/dates";
 import { setConsent } from "./actions";
 
 export default async function Care() {
-  const me = await requireMe(BOSS);
+  const me = await requireMe(BOSS, "/care");
   const s = await sb();
   const { data } = await s.from("beneficiaries").select("id,name,category,consent_on").eq("active", true).order("name");
   return (

@@ -7,7 +7,7 @@ import { fmtLong, fmtTime, istDate } from "@/lib/dates";
 import { PrintButton } from "@/components/ActionButton";
 
 export default async function Pass({ params }: { params: Promise<{ id: string }> }) {
-  await requireMe(FRONT);
+  await requireMe(FRONT, "/visitors");
   const { id } = await params;
   const s = await sb();
   const { data: v } = await s.from("visitors").select("*").eq("id", id).single();

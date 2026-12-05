@@ -16,7 +16,7 @@ const fields = [
 ];
 
 export default async function Visitors({ searchParams }: { searchParams: Promise<{ f?: string }> }) {
-  await requireMe(FRONT);
+  await requireMe(FRONT, "/visitors");
   const { f = "Today" } = await searchParams;
   const s = await sb(), today = todayIST(), start = istStart(today).toISOString();
   const since = istStart(addDays(today, -41)).toISOString();

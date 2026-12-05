@@ -13,7 +13,7 @@ import { HygieneChecklist } from "./HygieneChecklist";
 import { logWork } from "./actions";
 
 export default async function Operations({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
-  await requireMe(KIT);
+  await requireMe(KIT, "/operations");
   const { tab = "Hygiene" } = await searchParams;
   const s = await sb(), today = todayIST();
   let body;

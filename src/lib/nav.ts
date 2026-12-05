@@ -20,4 +20,4 @@ export const NAV: NavItem[] = [
   { href: "/reports", label: "Reports & audit", short: "Reports", icon: "📑", roles: FIN, group: "Admin" },
   { href: "/settings", label: "Settings", short: "Settings", icon: "⚙️", roles: ALL, group: "Admin" },
 ];
-export const navFor = (role: Role) => NAV.filter((n) => n.roles.includes(role));
+export const navFor = (role: Role, hidden?: Set<string>) => NAV.filter((n) => n.roles.includes(role) && !hidden?.has(n.href));

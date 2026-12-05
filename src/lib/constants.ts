@@ -6,7 +6,7 @@ export const SLOTS = [9, 10, 11, 12, 14, 15, 16, 17];
 export const ECATS = ["Food & groceries", "Gas & fuel", "Salaries", "Rent & utilities", "Repairs & maintenance", "Transport", "Medical", "Education", "Other"];
 export const MEALS = ["Breakfast", "Lunch", "Dinner"];
 export const PAY_MODES = [["cash", "Cash"], ["upi", "UPI"], ["bank", "Bank transfer"], ["cheque", "Cheque"]] as const;
-export const DONATION_KINDS = [["cash", "Cash"], ["cheque", "Cheque"], ["upi", "UPI / Online"], ["bank_transfer", "Bank transfer"], ["in_kind", "Items (in-kind)"]] as const;
+export const DONATION_KINDS = [["cash", "Cash"], ["cheque", "Cheque"], ["upi", "Online (Razorpay / UPI)"], ["bank_transfer", "Bank transfer"], ["in_kind", "Items (in-kind)"]] as const;
 export const DONOR_KINDS = [["individual", "Individual"], ["company_csr", "Company (CSR)"], ["foreign_fcra", "Foreign (FCRA)"]] as const;
 export const kindLabel = (k: string) => (DONATION_KINDS.find((x) => x[0] === k) ?? [k, k])[1];
 export const donorKindLabel = (k: string) => (DONOR_KINDS.find((x) => x[0] === k) ?? [k, k])[1];

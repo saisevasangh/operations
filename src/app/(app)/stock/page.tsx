@@ -15,7 +15,7 @@ const status = (q: number, min: number) => (q <= 0 ? "out" : q <= min ? "low" : 
 const LBL = { ok: "In stock", low: "Low", out: "Out" };
 
 export default async function Stock({ searchParams }: { searchParams: Promise<{ tab?: string; f?: string }> }) {
-  const me = await requireMe(KIT);
+  const me = await requireMe(KIT, "/stock");
   const { tab = "Stock", f = "All" } = await searchParams;
   const s = await sb();
   const { data: items } = await s.from("inventory_items").select("*").eq("active", true).order("name");

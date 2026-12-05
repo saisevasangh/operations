@@ -10,7 +10,7 @@ import { kindLabel } from "@/lib/constants";
 const ACT: Record<string, string> = { INSERT: "Added", UPDATE: "Changed", DELETE: "Removed" };
 
 export default async function Reports({ searchParams }: { searchParams: Promise<{ tab?: string; m?: string; t?: string }> }) {
-  const me = await requireMe(FIN);
+  const me = await requireMe(FIN, "/reports");
   const sp = await searchParams, today = todayIST(), tab = sp.tab ?? "Reports", month = sp.m ?? today.slice(0, 7), fy = fyOf(today);
   const s = await sb();
   const tabs = ["Reports", "Cash book", "Audit trail", ...(BOSS.includes(me.role) ? ["Daily summary"] : [])];

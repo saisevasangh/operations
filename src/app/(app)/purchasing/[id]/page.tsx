@@ -9,7 +9,7 @@ import { fmtDay } from "@/lib/dates";
 import { money } from "@/lib/format";
 
 export default async function PoView({ params }: { params: Promise<{ id: string }> }) {
-  await requireMe(BUY);
+  await requireMe(BUY, "/purchasing");
   const { id } = await params;
   const s = await sb();
   const { data: po } = await s.from("purchase_orders").select("*, suppliers(name,phone), po_lines(qty,unit_price,inventory_items(name,unit)), goods_receipts(id,received_on,bill_no,bill_amount,bill_photo_path)").eq("id", id).single();

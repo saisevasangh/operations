@@ -12,7 +12,7 @@ import { waLink } from "@/lib/format";
 import { createBooking, setBookingStatus } from "./actions";
 
 export default async function Bookings({ searchParams }: { searchParams: Promise<{ m?: string; d?: string }> }) {
-  await requireMe(FRONT);
+  await requireMe(FRONT, "/bookings");
   const today = todayIST();
   const sp = await searchParams;
   const sel = sp.d ?? today, month = (sp.m ?? sel.slice(0, 7));

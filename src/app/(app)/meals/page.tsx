@@ -26,7 +26,7 @@ type Agg = { n: number; sum: number };
 const avg = (a?: Agg) => (a && a.n ? <span title={`${a.n} response${a.n > 1 ? "s" : ""}`}><b>{(a.sum / a.n).toFixed(1)}</b> <span style={{ color: "var(--warn)" }}>{stars(a.sum / a.n)}</span> <small>({a.n})</small></span> : <span style={{ color: "var(--dim)" }}>—</span>);
 
 export default async function Meals({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
-  const me = await requireMe(KIT);
+  const me = await requireMe(KIT, "/meals");
   const { tab = "Meal log" } = await searchParams;
   const s = await sb();
   const today = todayIST();

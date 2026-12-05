@@ -13,7 +13,7 @@ import { createPo, receivePo, cancelPo } from "./actions";
 type Line = { id: string; qty: number; unit_price: number; item_id: string; inventory_items: { name: string; unit: string }; goods_receipt_lines: { qty: number }[] };
 
 export default async function Purchasing({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
-  const me = await requireMe(BUY);
+  const me = await requireMe(BUY, "/purchasing");
   const { tab = "Orders" } = await searchParams;
   const s = await sb();
   if (tab === "Suppliers") return <View><Seg base="/purchasing" tabs={["Orders", "Suppliers"]} current={tab} /><ResourcePage rkey="suppliers" role={me.role} /></View>;

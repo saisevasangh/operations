@@ -6,8 +6,8 @@ import { Topbar } from "./Topbar";
 import { MobileNav } from "./MobileNav";
 import { NavLink } from "./NavLink";
 
-export function Shell({ me, children }: { me: Me; children: React.ReactNode }) {
-  const items = navFor(me.role);
+export function Shell({ me, hidden = [], children }: { me: Me; hidden?: string[]; children: React.ReactNode }) {
+  const items = navFor(me.role, new Set(hidden));
   const groups = [...new Set(items.map((i) => i.group))];
   return (
     <div className="shell">
