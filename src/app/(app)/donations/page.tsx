@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { requireMe, FIN, BOSS } from "@/lib/auth";
+import { requireMe, GIVE, BOSS } from "@/lib/auth";
 import { sb } from "@/lib/supabase/server";
 import { FormButton } from "@/components/FormModal";
 import { ActionButton, LinkButton } from "@/components/ActionButton";
@@ -22,7 +22,7 @@ const donationFields = [
 ];
 
 export default async function Donations({ searchParams }: { searchParams: Promise<{ tab?: string; fy?: string; amt?: string; why?: string }> }) {
-  const me = await requireMe(FIN, "/donations");
+  const me = await requireMe(GIVE, "/donations");
   const sp = await searchParams, tab = sp.tab ?? "Donations";
   const today = todayIST(), month = today.slice(0, 7), fy = sp.fy ?? fyOf(today), rg = fyRange(fy);
   const s = await sb();

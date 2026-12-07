@@ -69,7 +69,8 @@ describe("role menus", () => {
   const hrefs = (r: Parameters<typeof navFor>[0], hidden?: Set<string>) => navFor(r, hidden).map((n) => n.href);
   it("shows each role only its own menu", () => {
     expect(hrefs("kitchen")).toEqual(["/", "/stock", "/meals", "/purchasing", "/operations", "/settings"]);
-    expect(hrefs("frontdesk")).toEqual(["/", "/visitors", "/bookings", "/people", "/settings"]);
+    expect(hrefs("frontdesk")).toEqual(["/", "/visitors", "/settings"]);
+    expect(hrefs("donor")).toEqual(["/", "/bookings", "/donations", "/settings"]);
     expect(hrefs("accountant")).not.toContain("/stock");
     expect(hrefs("admin").length).toBe(16);
   });

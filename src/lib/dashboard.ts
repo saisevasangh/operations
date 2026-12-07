@@ -2,7 +2,7 @@ import "server-only";
 import { sb } from "./supabase/server";
 import { cached } from "./cache";
 import type { Role } from "./auth-roles";
-import { BOSS, FIN, FRONT, KIT } from "./auth-roles";
+import { BOSS, DON, FIN, FRONT, GIVE, KIT } from "./auth-roles";
 import { addDays, daysBetween, fmtHour, nextAnniversary, todayIST, fmtTime } from "./dates";
 import { money } from "./format";
 
@@ -45,17 +45,18 @@ async function compute(role: Role): Promise<Dash> {
     (eq ?? []).forEach((e) => d.attention.push({ t: `${e.name}: service ${e.next_service < today ? "overdue" : "due " + e.next_service}`, href: "/operations", tone: e.next_service < today ? "out" : "low" }));
   })());
 
-  if (can(FRONT)) jobs.push((async () => {
+  if (can(FRONT) || can(DON) || can(BOSS)) jobs.push((async () => {   // visitors · donor bookings · people (each only for its own roles)
+    const none = { data: null };
     const start = new Date(`${today}T00:00:00+05:30`).toISOString();
     const [{ data: vis }, { data: bk }, { data: sh }, { data: ben }] = await Promise.all([
-      s.from("visitors").select("name,purpose,host,people,checked_in_at,checked_out_at,expected_at").or(`checked_in_at.gte.${start},expected_at.gte.${start}`),
-      s.from("donor_bookings").select("name,donation_type,guests,slot_hour").eq("visit_date", today).eq("status", "confirmed").order("slot_hour"),
-      s.from("volunteer_shifts").select("slot,status,volunteers(name)").eq("shift_date", today),
-      s.from("beneficiaries").select("name,phone,dob,since").eq("active", true),
+      !can(FRONT) ? none : s.from("visitors").select("name,purpose,host,people,checked_in_at,checked_out_at,expected_at").or(`checked_in_at.gte.${start},expected_at.gte.${start}`),
+      !can(DON) ? none : s.from("donor_bookings").select("name,donation_type,guests,slot_hour").eq("visit_date", today).eq("status", "confirmed").order("slot_hour"),
+      !can(BOSS) ? none : s.from("volunteer_shifts").select("slot,status,volunteers(name)").eq("shift_date", today),
+      !can(BOSS) ? none : s.from("beneficiaries").select("name,phone,dob,since").eq("active", true),
     ]);
     const inside = (vis ?? []).filter((v) => v.checked_in_at && !v.checked_out_at);
-    d.kpis.push(["Visitors inside", String(inside.length), `${(vis ?? []).filter((v) => v.checked_in_at).reduce((a, v) => a + v.people, 0)} people today`]);
-    d.kpis.push(["Donor visits today", String((bk ?? []).length), "confirmed bookings"]);
+    if (can(FRONT)) d.kpis.push(["Visitors inside", String(inside.length), `${(vis ?? []).filter((v) => v.checked_in_at).reduce((a, v) => a + v.people, 0)} people today`]);
+    if (can(DON)) d.kpis.push(["Donor visits today", String((bk ?? []).length), "confirmed bookings"]);
     (bk ?? []).forEach((b) => d.agenda.push({ t: `${fmtHour(b.slot_hour)} · ${b.name}`, sub: `${b.donation_type} · ${b.guests} guest${b.guests > 1 ? "s" : ""}` }));
     (vis ?? []).filter((v) => !v.checked_in_at && v.expected_at).forEach((v) => d.agenda.push({ t: `${fmtTime(v.expected_at)} · ${v.name} (expected)`, sub: `${v.purpose} · to meet ${v.host}` }));
     (sh ?? []).forEach((x) => d.agenda.push({ t: `${(x.volunteers as unknown as { name: string } | null)?.name ?? "Volunteer"} · ${x.slot}`, sub: x.status === "present" ? "Present" : "Shift scheduled" }));
@@ -65,7 +66,7 @@ async function compute(role: Role): Promise<Dash> {
     });
   })());
 
-  if (can(FIN)) jobs.push((async () => {
+  if (can(GIVE)) jobs.push((async () => {   // donations & donors (finance-only parts below are gated)
     const [{ data: g }, { data: e }, { data: don }, { data: sp }, { data: pay }, { data: dl }] = await Promise.all([
       s.from("donations").select("amount,kind,received_on").is("voided_at", null).gte("received_on", mStart),
       s.from("expenses").select("amount").is("deleted_at", null).gte("spent_on", mStart),
@@ -77,7 +78,7 @@ async function compute(role: Role): Promise<Dash> {
     const cash = (g ?? []).filter((x) => x.kind !== "in_kind").reduce((a, x) => a + Number(x.amount), 0);
     const spent = (e ?? []).reduce((a, x) => a + Number(x.amount), 0);
     d.kpis.push(["Received this month", money(cash), "cash & online"]);
-    d.kpis.push(["Spent this month", money(spent), `balance ${money(cash - spent)}`]);
+    if (can(FIN)) d.kpis.push(["Spent this month", money(spent), `balance ${money(cash - spent)}`]);
     const paid = new Set((pay ?? []).map((p) => p.sponsor_id));
     const dn = Number(today.slice(8));
     (sp ?? []).filter((x) => !paid.has(x.id) && dn >= x.due_day - 3).forEach((x) =>
@@ -102,4 +103,4 @@ async function compute(role: Role): Promise<Dash> {
 }
 
 /** Aggregates are identical for everyone with the same role (RLS is role-based), so cache per role for 60s. */
-export const getDashboard = (role: Role) => cached<Dash>(`dash:v1:${role}`, 60, () => compute(role));
+export const getDashboard = (role: Role) => cached<Dash>(`dash:v2:${role}`, 60, () => compute(role));

@@ -8,7 +8,7 @@ the database, and a tamper-resistant audit trail.
 
 ## 1. Set up (about 20 minutes)
 
-1. **Supabase**: create a project. In *SQL editor* run, in order, every file in `supabase/migrations/`, then `supabase/seed.sql`
+1. **Supabase**: create a project. In *SQL editor* run, in order, **one file at a time** (not pasted together) every file in `supabase/migrations/`, then `supabase/seed.sql`
    (or `supabase db push` with the CLI). In *Authentication → Providers* keep Email on; turn **off** public sign-ups
    (users are created by an admin inside the app).
 2. **Upstash**: create a Redis database (REST API tab) and a QStash project.
@@ -43,13 +43,16 @@ Optional but recommended: a free **Cloudflare Turnstile** key on the public form
 | Dates wrong on a UTC server | All "today" logic is `Asia/Kolkata` (DB function + `lib/dates.ts`) |
 
 ### Roles
-| | Stock/meals/hygiene/equipment | Visitors/bookings/people | Donations/expenses/compliance/reports | Purchasing | Care, staff, outreach | Users |
-|---|---|---|---|---|---|---|
-| admin | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |
-| director | ✔ | ✔ | ✔ | ✔ | ✔ | |
-| kitchen | ✔ | | | ✔ | | |
-| frontdesk | | ✔ | | | | |
-| accountant | | | ✔ | ✔ | | |
+| | Stock/meals/hygiene/equipment | Visitors | Donor bookings | Donations & donors | Expenses/compliance/reports | Purchasing | People, care, staff, outreach | Users |
+|---|---|---|---|---|---|---|---|---|
+| admin | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |
+| director | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | |
+| kitchen | ✔ | | | | | ✔ | | |
+| frontdesk | | ✔ | | | | | | |
+| donor | | | ✔ | ✔ | | | | |
+| accountant | | | | ✔ | ✔ | ✔ | | |
+
+`frontdesk` is visitor management only. `donor` is the donor desk: bookings plus donations, donors and receipts (and it can see only the spending linked to a donation, for the donor impact page).
 
 ## 3. Where Upstash is used
 - **Ratelimit** (`lib/ratelimit.ts`): login (per IP+email), public booking, public check-in, public slot lookups, exports, and all signed-in writes.
@@ -80,7 +83,7 @@ offline-first use (the old app worked with no internet; this one needs a connect
 
 ## 6. Layout
 ```
-supabase/migrations   schema → RLS → functions → storage → meal feedback → Razorpay link → menu access      supabase/tests   database tests
+supabase/migrations   schema → RLS → functions → storage → meal feedback → Razorpay link → menu access → donor role (008 and 009 are separate on purpose)      supabase/tests   database tests
 src/lib               env, dates (IST), supabase clients, redis, ratelimit, cache, action wrapper, resource registry
 src/app/(app)         signed-in pages + server actions         src/app/api/public   rate-limited public routes
 src/app/book|checkin  public pages                              scripts            legacy import, QStash schedule

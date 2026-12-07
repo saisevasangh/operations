@@ -28,7 +28,7 @@ export async function run<T = undefined>(
   try {
     const me = await getMe();
     if (!me) return { ok: false, error: "Please sign in again." };
-    if (roles && !roles.includes(me.role)) return { ok: false, error: "Your role is not allowed to do that." };
+    if (roles && !roles.includes(me.role)) return { ok: false, error: `Your role (${me.role}) is not allowed to do that. It needs: ${roles.join(" or ")}.` };
     const rl = await limit("writes", me.id);
     if (!rl.ok) return { ok: false, error: `Too many changes too quickly. Try again in ${rl.retryAfter}s.` };
     const out = (await fn({ s: await sb(), me })) ?? {};

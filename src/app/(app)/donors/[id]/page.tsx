@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { requireMe, FIN } from "@/lib/auth";
+import { requireMe, GIVE } from "@/lib/auth";
 import { sb } from "@/lib/supabase/server";
 import { Kpis, Table, View, Section } from "@/components/ui";
 import { LinkButton } from "@/components/ActionButton";
@@ -9,7 +9,7 @@ import { money, waLink } from "@/lib/format";
 
 /** "Where did my money go?" — expenses paid from this donor's gifts. */
 export default async function DonorImpact({ params }: { params: Promise<{ id: string }> }) {
-  await requireMe(FIN, "/donations");
+  await requireMe(GIVE, "/donations");
   const { id } = await params;
   const s = await sb();
   const { data: donor } = await s.from("donors").select("*").eq("id", id).single();

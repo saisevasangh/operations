@@ -1,12 +1,12 @@
 import Image from "next/image";
 import { notFound } from "next/navigation";
-import { requireMe, FRONT } from "@/lib/auth";
+import { requireMe, BOSS } from "@/lib/auth";
 import { sb } from "@/lib/supabase/server";
 import { fmtLong, todayIST } from "@/lib/dates";
 import { PrintButton } from "@/components/ActionButton";
 
 export default async function Certificate({ params }: { params: Promise<{ id: string }> }) {
-  await requireMe(FRONT, "/people");
+  await requireMe(BOSS, "/people");
   const { id } = await params;
   const s = await sb();
   const [{ data: v }, { data: sh }, { data: cfg }] = await Promise.all([s.from("volunteers").select("name").eq("id", id).single(), s.from("volunteer_shifts").select("hours").eq("volunteer_id", id).eq("status", "present"), s.from("settings").select("org_name").single()]);

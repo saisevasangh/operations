@@ -2,7 +2,7 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { run, must, fd, num, day } from "@/lib/action";
-import { BOSS, FIN } from "@/lib/auth-roles";
+import { BOSS, GIVE } from "@/lib/auth-roles";
 import { PAN_RE } from "@/lib/format";
 
 const d = z.object({
@@ -13,7 +13,7 @@ const d = z.object({
 });
 
 export async function recordDonation(extra: { sponsorId?: string; month?: string; donorId?: string } | null, form: FormData) {
-  const r = await run<{ id: string }>(FIN, async ({ s }) => {
+  const r = await run<{ id: string }>(GIVE, async ({ s }) => {
     const v = d.parse(fd(form));
     const rows = must(await s.rpc("record_donation", { p_name: v.name, p_phone: v.phone ?? null, p_kind: v.kind, p_amount: v.amount, p_desc: v.description ?? null,
       p_date: v.received_on ?? null, p_pan: v.pan ?? null, p_donor_kind: v.donor_kind, p_sponsor: extra?.sponsorId ?? null, p_sponsor_month: extra?.month ?? null, p_donor: extra?.donorId ?? null })) as { id: string; receipt_no: string }[];
@@ -29,7 +29,7 @@ export async function voidDonation(id: string, form: FormData) {
 
 const sp = z.object({ name: z.string().min(1, "Enter a name").max(100), phone: z.string().max(20).optional(), amount: num(1), due_day: z.coerce.number().int().min(1).max(28) });
 export async function saveSponsor(id: string | null, form: FormData) {
-  return run(FIN, async ({ s }) => {
+  return run(GIVE, async ({ s }) => {
     const v = sp.parse(fd(form));
     if (id) { must(await s.from("monthly_sponsors").update({ amount: v.amount, due_day: v.due_day }).eq("id", id)); return { msg: "Saved" }; }
     let donor: string | undefined;
@@ -41,5 +41,5 @@ export async function saveSponsor(id: string | null, form: FormData) {
   });
 }
 export async function stopSponsor(id: string) {
-  return run(FIN, async ({ s }) => { must(await s.from("monthly_sponsors").update({ active: false }).eq("id", id)); return { msg: "Sponsorship stopped" }; });
+  return run(GIVE, async ({ s }) => { must(await s.from("monthly_sponsors").update({ active: false }).eq("id", id)); return { msg: "Sponsorship stopped" }; });
 }

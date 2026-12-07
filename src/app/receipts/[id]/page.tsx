@@ -1,6 +1,6 @@
 import Image from "next/image";
 import { notFound } from "next/navigation";
-import { requireMe, FIN } from "@/lib/auth";
+import { requireMe, GIVE } from "@/lib/auth";
 import { sb } from "@/lib/supabase/server";
 import { fmtLong } from "@/lib/dates";
 import { kindLabel, donorKindLabel } from "@/lib/constants";
@@ -9,7 +9,7 @@ import { rupeesInWords } from "@/lib/words";
 import { LinkButton, PrintButton } from "@/components/ActionButton";
 
 export default async function Receipt({ params }: { params: Promise<{ id: string }> }) {
-  await requireMe(FIN, "/donations");
+  await requireMe(GIVE, "/donations");
   const { id } = await params;
   const s = await sb();
   const [{ data: d }, { data: cfg }] = await Promise.all([s.from("donations").select("*, donors(name,phone,address)").eq("id", id).single(), s.from("settings").select("*").single()]);

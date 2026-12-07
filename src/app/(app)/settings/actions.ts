@@ -29,20 +29,27 @@ export async function updateProfile(form: FormData) {
   });
 }
 
-const nu = z.object({ email: z.string().trim().toLowerCase().email("Enter a valid email"), name: z.string().min(2).max(80), role: z.enum(["admin", "director", "kitchen", "frontdesk", "accountant"]), password: z.string().min(10, "Temporary password: at least 10 characters") });
+const ROLE_ENUM = z.enum(["admin", "director", "kitchen", "frontdesk", "accountant", "donor"]);
+const nu = z.object({ email: z.string().trim().toLowerCase().email("Enter a valid email"), name: z.string().min(2).max(80), role: ROLE_ENUM, password: z.string().min(10, "Temporary password: at least 10 characters") });
 export async function createUser(form: FormData) {
-  return run(["admin"], async () => {
+  return run(["admin"], async ({ s }) => {
     const v = nu.parse(fd(form));
-    const a = admin();
-    const { data, error } = await a.auth.admin.createUser({ email: v.email, password: v.password, email_confirm: true, user_metadata: { full_name: v.name } });
-    if (error) throw new z.ZodError([{ code: "custom", message: error.message, path: ["email"] }]);
-    must(await a.from("profiles").update({ role: v.role as Role, full_name: v.name }).eq("id", data.user.id));
+    const { data, error } = await admin().auth.admin.createUser({ email: v.email, password: v.password, email_confirm: true, user_metadata: { full_name: v.name } });
+    if (error) {
+      const keyProblem = /not allowed|invalid api key|jwt|unauthor/i.test(error.message) || error.status === 401 || error.status === 403;
+      throw new z.ZodError([{ code: "custom", path: ["email"], message: keyProblem
+        ? "The server could not create the login. Check that SUPABASE_SERVICE_ROLE_KEY is set to the service_role key (not the anon key)."
+        : error.message }]);
+    }
+    // The role is set by a database function running as the signed-in admin (not by writing to the table with the service key).
+    const r = await s.rpc("set_user_role", { p_user: data.user.id, p_role: v.role, p_active: true });
+    if (r.error) throw new z.ZodError([{ code: "custom", path: ["role"], message: `The login ${v.email} was created, but its role could not be set (${r.error.message}). Find it under Users & roles and press Change.` }]);
     return { msg: `${v.name} can now sign in. Ask them to change the password.` };
   });
 }
 export async function setUserRole(id: string, form: FormData) {
   return run(["admin"], async ({ s }) => {
-    const role = z.enum(["admin", "director", "kitchen", "frontdesk", "accountant"]).parse(form.get("role"));
+    const role = ROLE_ENUM.parse(form.get("role"));
     must(await s.rpc("set_user_role", { p_user: id, p_role: role, p_active: form.get("active") !== "false" }));
     return { msg: "User updated" };
   });

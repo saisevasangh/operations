@@ -11,10 +11,12 @@ end $$;
 
 insert into auth.users(id,email) values
  ('00000000-0000-0000-0000-0000000000a1','admin@x'),('00000000-0000-0000-0000-0000000000b2','kitchen@x'),
- ('00000000-0000-0000-0000-0000000000c3','front@x'),('00000000-0000-0000-0000-0000000000d4','acct@x');
+ ('00000000-0000-0000-0000-0000000000c3','front@x'),('00000000-0000-0000-0000-0000000000d4','acct@x'),
+ ('00000000-0000-0000-0000-0000000000e5','donor@x');
 select 'first user is admin' as t, role from public.profiles where id='00000000-0000-0000-0000-0000000000a1';
 update public.profiles set role='kitchen'    where id='00000000-0000-0000-0000-0000000000b2';
 update public.profiles set role='accountant' where id='00000000-0000-0000-0000-0000000000d4';
+update public.profiles set role='donor' where id='00000000-0000-0000-0000-0000000000e5';
 insert into public.inventory_items(name,unit,reorder_at,price,category) values ('Rice','kg',100,52,'Grains'),('LPG','pcs',2,1100,'Fuel');
 insert into public.suppliers(name) values ('Traders');
 
@@ -77,16 +79,39 @@ select pg_temp.expect_fail($$select public.set_user_role('00000000-0000-0000-000
 do $$ begin assert (select count(*) from public.audit_log where table_name='donations')>=3, 'audit captured donations'; end $$;
 reset role;
 
--- ===== front desk: booking slot uniqueness, no finance =====
+-- ===== front desk: visitor management only =====
 set role authenticated; set request.jwt.claim.sub='00000000-0000-0000-0000-0000000000c3';
+insert into public.visitors(name,purpose) values ('Guest','Meeting');
+do $$ begin assert (select count(*) from public.visitors)=1, 'front desk manages visitors'; end $$;
+select pg_temp.expect_fail($$insert into public.donor_bookings(name,donation_type,visit_date,slot_hour) values ('A','Meal',current_date+3,10)$$,'row-level security');
+select pg_temp.expect_fail($$insert into public.beneficiaries(name) values ('Child')$$,'row-level security');
+select pg_temp.expect_fail($$insert into public.volunteers(name) values ('Vol')$$,'row-level security');
+select pg_temp.expect_fail($$select public.record_donation('X','9999999999','cash',100)$$,'forbidden');
+do $$ begin assert (select count(*) from public.donor_bookings)=0 and (select count(*) from public.donors)=0 and (select count(*) from public.donations)=0
+  and (select count(*) from public.beneficiaries)=0 and (select count(*) from public.volunteers)=0, 'front desk sees only visitors'; end $$;
+do $$ begin assert (select count(*) from public.expenses)=0 and (select count(*) from public.staff)=0, 'front desk blind to money/staff'; end $$;
+do $$ begin update public.settings set approval_limit=1; assert (select approval_limit from public.settings)=10000, 'frontdesk cannot change settings'; end $$;
+reset role;
+
+-- ===== donor desk: bookings + donations & donors, nothing else =====
+set role authenticated; set request.jwt.claim.sub='00000000-0000-0000-0000-0000000000e5';
 insert into public.donor_bookings(name,donation_type,visit_date,slot_hour) values ('A','Meal',current_date+3,10);
 select pg_temp.expect_fail($$insert into public.donor_bookings(name,donation_type,visit_date,slot_hour) values ('B','Meal',current_date+3,10)$$,'donor_bookings_slot_uq');
 select pg_temp.expect_fail($$insert into public.donor_bookings(name,donation_type,visit_date,slot_hour) values ('B','Meal',current_date-1,10)$$,'slot_in_past');
 update public.donor_bookings set status='cancelled' where name='A';
 insert into public.donor_bookings(name,donation_type,visit_date,slot_hour) values ('B','Meal',current_date+3,10);   -- freed slot reusable
-do $$ begin assert (select count(*) from public.expenses)=0 and (select count(*) from public.staff)=0, 'front desk blind to money/staff'; end $$;
-select pg_temp.expect_fail($$update public.settings set approval_limit=1$$,'') where false;
-do $$ begin update public.settings set approval_limit=1; assert (select approval_limit from public.settings)=10000, 'frontdesk cannot change settings'; end $$;
+select id, receipt_no from public.record_donation('Meera K','98765 11111','cash',250);
+do $$ begin assert (select count(*) from public.donations where donor_id in (select id from public.donors where name='Meera K'))=1, 'donor desk issued a receipt'; end $$;
+select pg_temp.expect_fail($$select public.void_donation((select id from public.donations limit 1),'no')$$,'forbidden');
+do $$ begin assert (select count(*) from public.donors)>=1, 'donor desk reads donors'; end $$;
+do $$ begin assert (select count(*) from public.visitors)=0 and (select count(*) from public.beneficiaries)=0 and (select count(*) from public.staff)=0
+  and (select count(*) from public.care_notes)=0 and (select count(*) from public.inventory_items)=0, 'donor desk blind to everything else'; end $$;
+do $$ begin assert (select count(*) from public.expenses where fund_donation_id is null)=0, 'donor desk sees only donation-linked spending'; end $$;
+select pg_temp.expect_fail($$insert into public.expenses(category,amount,spent_on) values ('Food',10,current_date)$$,'row-level security');
+do $$ begin update public.settings set approval_limit=1; assert (select approval_limit from public.settings)=10000, 'donor cannot change settings'; end $$;
+reset role;
+set role authenticated; set request.jwt.claim.sub='00000000-0000-0000-0000-0000000000d4';  -- accountant still sees donations, not bookings
+do $$ begin assert (select count(*) from public.donations)>=1, 'accountant reads donations'; assert (select count(*) from public.donor_bookings)=0, 'accountant has no bookings'; end $$;
 reset role;
 
 -- ===== meal feedback =====

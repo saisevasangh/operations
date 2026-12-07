@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { requireMe, FRONT } from "@/lib/auth";
+import { requireMe, BOSS } from "@/lib/auth";
 import { sb } from "@/lib/supabase/server";
 import { ResourcePage } from "@/components/ResourcePage";
 import { FormButton } from "@/components/FormModal";
@@ -11,7 +11,7 @@ import { scheduleShift, markShift } from "./actions";
 import { AttendanceList } from "./AttendanceList";
 
 export default async function People({ searchParams }: { searchParams: Promise<{ tab?: string; d?: string; m?: string }> }) {
-  const me = await requireMe(FRONT, "/people");
+  const me = await requireMe(BOSS, "/people");
   const sp = await searchParams, tab = sp.tab ?? "Beneficiaries", today = todayIST();
   const s = await sb();
   let body;

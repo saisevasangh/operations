@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { headers } from "next/headers";
-import { requireMe, FRONT } from "@/lib/auth";
+import { requireMe, DON } from "@/lib/auth";
 import { sb } from "@/lib/supabase/server";
 import { FormButton } from "@/components/FormModal";
 import { ActionButton, LinkButton } from "@/components/ActionButton";
@@ -12,7 +12,7 @@ import { waLink } from "@/lib/format";
 import { createBooking, setBookingStatus } from "./actions";
 
 export default async function Bookings({ searchParams }: { searchParams: Promise<{ m?: string; d?: string }> }) {
-  await requireMe(FRONT, "/bookings");
+  await requireMe(DON, "/bookings");
   const today = todayIST();
   const sp = await searchParams;
   const sel = sp.d ?? today, month = (sp.m ?? sel.slice(0, 7));
