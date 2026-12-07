@@ -12,11 +12,12 @@ end $$;
 insert into auth.users(id,email) values
  ('00000000-0000-0000-0000-0000000000a1','admin@x'),('00000000-0000-0000-0000-0000000000b2','kitchen@x'),
  ('00000000-0000-0000-0000-0000000000c3','front@x'),('00000000-0000-0000-0000-0000000000d4','acct@x'),
- ('00000000-0000-0000-0000-0000000000e5','donor@x');
+ ('00000000-0000-0000-0000-0000000000e5','donor@x'),('00000000-0000-0000-0000-0000000000f6','vol@x');
 select 'first user is admin' as t, role from public.profiles where id='00000000-0000-0000-0000-0000000000a1';
 update public.profiles set role='kitchen'    where id='00000000-0000-0000-0000-0000000000b2';
 update public.profiles set role='accountant' where id='00000000-0000-0000-0000-0000000000d4';
 update public.profiles set role='donor' where id='00000000-0000-0000-0000-0000000000e5';
+update public.profiles set role='volunteer' where id='00000000-0000-0000-0000-0000000000f6';
 insert into public.inventory_items(name,unit,reorder_at,price,category) values ('Rice','kg',100,52,'Grains'),('LPG','pcs',2,1100,'Fuel');
 insert into public.suppliers(name) values ('Traders');
 
@@ -112,6 +113,22 @@ do $$ begin update public.settings set approval_limit=1; assert (select approval
 reset role;
 set role authenticated; set request.jwt.claim.sub='00000000-0000-0000-0000-0000000000d4';  -- accountant still sees donations, not bookings
 do $$ begin assert (select count(*) from public.donations)>=1, 'accountant reads donations'; assert (select count(*) from public.donor_bookings)=0, 'accountant has no bookings'; end $$;
+reset role;
+
+-- ===== volunteer desk: the People page only =====
+set role authenticated; set request.jwt.claim.sub='00000000-0000-0000-0000-0000000000f6';
+insert into public.beneficiaries(name) values ('Child A');
+insert into public.volunteers(name) values ('Vol A');
+insert into public.volunteer_shifts(volunteer_id, shift_date, slot) select id, current_date, 'morning' from public.volunteers where name='Vol A';
+do $$ begin assert (select count(*) from public.beneficiaries where name='Child A')=1 and (select count(*) from public.volunteer_shifts)>=1, 'volunteer desk manages people'; end $$;
+do $$ begin assert (select count(*) from public.visitors)=0 and (select count(*) from public.donors)=0 and (select count(*) from public.donations)=0
+  and (select count(*) from public.donor_bookings)=0 and (select count(*) from public.expenses)=0 and (select count(*) from public.staff)=0 and (select count(*) from public.care_notes)=0, 'volunteer desk blind to everything else'; end $$;
+select pg_temp.expect_fail($$insert into public.donors(name,phone) values ('X','9000000000')$$,'row-level security');
+select pg_temp.expect_fail($$insert into public.visitors(name,purpose) values ('G','M')$$,'row-level security');
+do $$ begin update public.settings set approval_limit=1; assert (select approval_limit from public.settings)=10000, 'volunteer cannot change settings'; end $$;
+reset role;
+set role authenticated; set request.jwt.claim.sub='00000000-0000-0000-0000-0000000000c3';  -- front desk no longer reaches people
+do $$ begin assert (select count(*) from public.beneficiaries)=0 and (select count(*) from public.volunteers)=0, 'front desk has no people access'; end $$;
 reset role;
 
 -- ===== meal feedback =====

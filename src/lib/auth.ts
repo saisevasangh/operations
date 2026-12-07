@@ -4,8 +4,8 @@ import { redirect } from "next/navigation";
 import { sb } from "./supabase/server";
 import { getHidden } from "./menu-access";
 
-import { ALL, BOSS, BUY, DON, FIN, FRONT, GIVE, KIT, type Role } from "./auth-roles";
-export { ALL, BOSS, BUY, DON, FIN, FRONT, GIVE, KIT };
+import { ALL, BOSS, BUY, DON, FIN, FRONT, GIVE, KIT, PEOPLE, type Role } from "./auth-roles";
+export { ALL, BOSS, BUY, DON, FIN, FRONT, GIVE, KIT, PEOPLE };
 export type { Role };
 export type Me = { id: string; name: string; role: Role };
 

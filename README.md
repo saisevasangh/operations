@@ -43,16 +43,17 @@ Optional but recommended: a free **Cloudflare Turnstile** key on the public form
 | Dates wrong on a UTC server | All "today" logic is `Asia/Kolkata` (DB function + `lib/dates.ts`) |
 
 ### Roles
-| | Stock/meals/hygiene/equipment | Visitors | Donor bookings | Donations & donors | Expenses/compliance/reports | Purchasing | People, care, staff, outreach | Users |
-|---|---|---|---|---|---|---|---|---|
-| admin | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |
-| director | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | |
-| kitchen | ✔ | | | | | ✔ | | |
-| frontdesk | | ✔ | | | | | | |
-| donor | | | ✔ | ✔ | | | | |
-| accountant | | | | ✔ | ✔ | ✔ | | |
+| | Stock/meals/hygiene/equipment | Visitors | Donor bookings | Donations & donors | Expenses/compliance/reports | Purchasing | People (beneficiaries, volunteers) | Care, staff, outreach | Users |
+|---|---|---|---|---|---|---|---|---|---|
+| admin | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |
+| director | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | |
+| kitchen | ✔ | | | | | ✔ | | | |
+| frontdesk | | ✔ | | | | | | | |
+| donor | | | ✔ | ✔ | | | | | |
+| volunteer | | | | | | | ✔ | | |
+| accountant | | | | ✔ | ✔ | ✔ | | | |
 
-`frontdesk` is visitor management only. `donor` is the donor desk: bookings plus donations, donors and receipts (and it can see only the spending linked to a donation, for the donor impact page).
+`frontdesk` is visitor management only. `volunteer` is the volunteer desk: the People page only (beneficiaries, volunteers, shifts, attendance, certificates). `donor` is the donor desk: bookings plus donations, donors and receipts (and it can see only the spending linked to a donation, for the donor impact page).
 
 ## 3. Where Upstash is used
 - **Ratelimit** (`lib/ratelimit.ts`): login (per IP+email), public booking, public check-in, public slot lookups, exports, and all signed-in writes.
@@ -83,7 +84,7 @@ offline-first use (the old app worked with no internet; this one needs a connect
 
 ## 6. Layout
 ```
-supabase/migrations   schema → RLS → functions → storage → meal feedback → Razorpay link → menu access → donor role (008 and 009 are separate on purpose)      supabase/tests   database tests
+supabase/migrations   schema → RLS → functions → storage → meal feedback → Razorpay link → menu access → donor role (008, 009) → volunteer role (010, 011); the enum files 008 and 010 must each be run on their own      supabase/tests   database tests
 src/lib               env, dates (IST), supabase clients, redis, ratelimit, cache, action wrapper, resource registry
 src/app/(app)         signed-in pages + server actions         src/app/api/public   rate-limited public routes
 src/app/book|checkin  public pages                              scripts            legacy import, QStash schedule

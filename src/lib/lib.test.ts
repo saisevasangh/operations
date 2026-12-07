@@ -60,6 +60,7 @@ describe("friendly database errors", () => {
     expect(friendly({ message: "fund_exceeded: only 500.00 left from that donation" })).toMatch(/500\.00/);
   });
   it("translates RLS and unique violations without leaking internals", () => {
+    expect(friendly({ message: 'invalid input value for enum app_role: "volunteer"' })).toMatch(/not set up in your database/);
     expect(friendly({ code: "42501", message: "new row violates row-level security policy" })).toMatch(/not allowed/);
     expect(friendly({ code: "23505", message: 'duplicate key value violates unique constraint "donor_bookings_slot_uq"' })).toMatch(/just been booked/);
     expect(friendly({ message: 'relation "x" does not exist' })).toBe("Something went wrong. Please try again.");
@@ -72,6 +73,7 @@ describe("role menus", () => {
     expect(hrefs("kitchen")).toEqual(["/", "/stock", "/meals", "/purchasing", "/operations", "/settings"]);
     expect(hrefs("frontdesk")).toEqual(["/", "/visitors", "/settings"]);
     expect(hrefs("donor")).toEqual(["/", "/bookings", "/donations", "/settings"]);
+    expect(hrefs("volunteer")).toEqual(["/", "/people", "/settings"]);
     expect(hrefs("accountant")).not.toContain("/stock");
     expect(hrefs("admin").length).toBe(16);
   });

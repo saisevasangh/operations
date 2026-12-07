@@ -1,4 +1,5 @@
 "use server";
+import { friendly } from "@/lib/errors";
 import { checkNewPassword } from "@/lib/password";
 import { z } from "zod";
 import { run, must, fd, num } from "@/lib/action";
@@ -31,7 +32,7 @@ export async function updateProfile(form: FormData) {
   });
 }
 
-const ROLE_ENUM = z.enum(["admin", "director", "kitchen", "frontdesk", "accountant", "donor"]);
+const ROLE_ENUM = z.enum(["admin", "director", "kitchen", "frontdesk", "accountant", "donor", "volunteer"]);
 const nu = z.object({ email: z.string().trim().toLowerCase().email("Enter a valid email"), name: z.string().min(2).max(80), role: ROLE_ENUM, password: z.string().min(10, "Temporary password: at least 10 characters") });
 export async function createUser(form: FormData) {
   return run(["admin"], async ({ s }) => {
@@ -45,7 +46,10 @@ export async function createUser(form: FormData) {
     }
     // The role is set by a database function running as the signed-in admin (not by writing to the table with the service key).
     const r = await s.rpc("set_user_role", { p_user: data.user.id, p_role: v.role, p_active: true });
-    if (r.error) throw new z.ZodError([{ code: "custom", path: ["role"], message: `The login ${v.email} was created, but its role could not be set (${r.error.message}). Find it under Users & roles and press Change.` }]);
+    if (r.error) {
+      await admin().auth.admin.deleteUser(data.user.id);   // undo, so nothing half-created is left behind and the admin can simply retry
+      throw new z.ZodError([{ code: "custom", path: ["role"], message: `No login was created. ${friendly(r.error)}` }]);
+    }
     return { msg: `${v.name} can now sign in. Ask them to change the password.` };
   });
 }

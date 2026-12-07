@@ -15,8 +15,8 @@ export async function cached<T>(key: string, ttlSeconds: number, fn: () => Promi
 export async function bust(...keys: string[]) {
   try { if (keys.length) await redis().del(...keys); } catch (e) { console.error("[cache] del failed", e); }
 }
-export const DASH_ROLES = ["admin", "director", "kitchen", "frontdesk", "accountant", "donor"] as const;
-export const bustDashboards = () => bust(...DASH_ROLES.map((r) => `dash:v2:${r}`));
+export const DASH_ROLES = ["admin", "director", "kitchen", "frontdesk", "accountant", "donor", "volunteer"] as const;
+export const bustDashboards = () => bust(...DASH_ROLES.map((r) => `dash:v3:${r}`));
 export const slotsKey = (date: string) => `slots:v1:${date}`;
 
 /** One-shot guard (SET NX). Returns true the first time a key is seen within `ttl` seconds. */

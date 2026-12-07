@@ -1,6 +1,6 @@
 // Pure data: shared by server (validation, queries) and client (forms, tables). No server imports here.
 import type { FieldDef } from "@/components/FormModal";
-import { ALL, BOSS, BUY, FIN, FRONT, GIVE, KIT, type Role } from "./auth-roles";
+import { ALL, BOSS, BUY, FIN, FRONT, GIVE, KIT, PEOPLE, type Role } from "./auth-roles";
 import { CATS, ECATS, MEALS, PAY_MODES, UNITS, opt, optp } from "./constants";
 
 export type Col = { key: string; label: string; fmt?: "text" | "money" | "date" | "bool" | "num" | "pill"; sub?: string; strong?: boolean };
@@ -43,7 +43,7 @@ export const RESOURCES: Record<string, Resource> = {
     cols: [{ key: "name", label: "Equipment", strong: true }, { key: "kind", label: "Type" }, { key: "last_service", label: "Last service", fmt: "date" }, { key: "next_service", label: "Next due", fmt: "date" }],
   },
   beneficiaries: {
-    key: "beneficiaries", table: "beneficiaries", singular: "beneficiary", select: "*", order: ["name", true], write: BOSS, deleteMode: "archive", archiveFilter: true,
+    key: "beneficiaries", table: "beneficiaries", singular: "beneficiary", select: "*", order: ["name", true], write: PEOPLE, deleteMode: "archive", archiveFilter: true,
     fields: [
       { name: "name", label: "Name", required: true, wide: true },
       { name: "age", label: "Age", type: "number", min: 0, max: 120, step: "1" },
@@ -56,7 +56,7 @@ export const RESOURCES: Record<string, Resource> = {
     cols: [{ key: "name", label: "Name", strong: true, sub: "area" }, { key: "category", label: "Category" }, { key: "age", label: "Age", fmt: "num" }, { key: "meals_per_day", label: "Meals/day", fmt: "num" }, { key: "phone", label: "Phone" }],
   },
   volunteers: {
-    key: "volunteers", table: "volunteers", singular: "volunteer", select: "*", order: ["name", true], write: BOSS, deleteMode: "archive", archiveFilter: true,
+    key: "volunteers", table: "volunteers", singular: "volunteer", select: "*", order: ["name", true], write: PEOPLE, deleteMode: "archive", archiveFilter: true,
     fields: [{ name: "name", label: "Name", required: true, wide: true }, phone(), { name: "skill", label: "Skill / role" }],
     cols: [{ key: "name", label: "Volunteer", strong: true }, { key: "phone", label: "Phone" }, { key: "skill", label: "Skill" }],
   },

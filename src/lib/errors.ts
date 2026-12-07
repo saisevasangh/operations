@@ -23,6 +23,7 @@ export function friendly(err: unknown): string {
   const msg = e?.message ?? String(err);
   const key = msg.split(":")[0].trim();
   if (MAP[key]) return MAP[key] + (msg.includes(":") && key === "fund_exceeded" ? " (" + msg.split(":")[1].trim() + ")" : "");
+  if (/invalid input value for enum app_role/i.test(msg)) return "That role is not set up in your database yet. In Supabase, run the role migration files (008 for donor, 010 for volunteer, then 009 and 011), each on its own, then try again.";
   if (e?.code === "42501" || /row-level security|permission denied/i.test(msg)) return "Your role is not allowed to do that.";
   if (e?.code === "23505") {
     if (/donor_bookings_slot_uq/.test(msg)) return "That slot has just been booked. Please pick another time.";

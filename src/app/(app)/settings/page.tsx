@@ -8,7 +8,7 @@ import { MenuAccessForm } from "@/components/MenuAccessForm";
 import { CONFIGURABLE_ROLES, configurableItems } from "@/lib/menu-access";
 import { createUser, saveMenuAccess, saveSettings, setUserRole, updateProfile } from "./actions";
 
-const ROLES = ["admin", "director", "kitchen", "frontdesk", "accountant", "donor"];
+const ROLES = ["admin", "director", "kitchen", "frontdesk", "accountant", "donor", "volunteer"];
 
 export default async function Settings() {
   const me = await requireMe();
