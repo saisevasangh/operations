@@ -1,4 +1,5 @@
 "use server";
+import { checkNewPassword } from "@/lib/password";
 import { z } from "zod";
 import { run, must, fd, num } from "@/lib/action";
 import { BOSS, type Role } from "@/lib/auth-roles";
@@ -21,7 +22,8 @@ export async function updateProfile(form: FormData) {
     must(await s.rpc("update_my_name", { p_name: name }));
     const pw = String(form.get("password") ?? "");
     if (pw) {
-      if (pw.length < 10) throw new z.ZodError([{ code: "custom", message: "Password must be at least 10 characters", path: ["password"] }]);
+      const bad = checkNewPassword(pw, pw);
+      if (bad) throw new z.ZodError([{ code: "custom", message: bad, path: ["password"] }]);
       const { error } = await s.auth.updateUser({ password: pw });
       if (error) throw error;
     }

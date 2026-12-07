@@ -15,7 +15,7 @@ the database, and a tamper-resistant audit trail.
 3. `cp .env.example .env.local` and fill it in (Supabase URL/anon/service-role keys, Upstash Redis URL/token, QStash keys, site URL).
 4. `npm install && npm run dev`.
 5. **Create the first user** in Supabase *Authentication → Users → Add user*. The first account becomes **admin**
-   automatically. Sign in, then use *Settings → Users & roles* to add everyone else. Use *Settings → Menu access* to choose which menu items each role sees (it can only narrow a role's built-in access).
+   automatically. Sign in, then use *Settings → Users & roles* to add everyone else. Users who forget their password use *Forgot password?* on the login page: the emailed link opens a *Set a new password* page, then sends them back to sign in. Use *Settings → Menu access* to choose which menu items each role sees (it can only narrow a role's built-in access).
 6. **Deploy** to Vercel (add the same env vars). Then once: `APP_URL=https://your-app QSTASH_TOKEN=… npx tsx scripts/setup-qstash.ts`
    to schedule the 7 pm IST daily summary.
 7. **Move your old data** (optional): in the old app *Settings → Export backup*, then

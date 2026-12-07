@@ -32,6 +32,6 @@ export async function forgot(_: LoginState, form: FormData): Promise<LoginState>
   if (!rl.ok) return { error: "Too many requests. Try again later." };
   const s = await sb();
   const site = env().NEXT_PUBLIC_SITE_URL ?? "";
-  await s.auth.resetPasswordForEmail(email.data, { redirectTo: `${site}/auth/callback?next=/settings` });
+  await s.auth.resetPasswordForEmail(email.data, { redirectTo: `${site}/auth/callback` });
   return { sent: true };   // same answer whether or not the account exists
 }

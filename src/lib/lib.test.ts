@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { addDays, daysBetween, fyOf, fyRange, istDate, nextAnniversary } from "./dates";
 import { friendly } from "./errors";
 import { navFor } from "./nav";
+import { checkNewPassword } from "./password";
 import { normPhone, waLink, PAN_RE } from "./format";
 import { rupeesInWords } from "./words";
 
@@ -77,5 +78,14 @@ describe("role menus", () => {
   it("lets an admin hide items, but never adds any", () => {
     expect(hrefs("kitchen", new Set(["/purchasing"]))).not.toContain("/purchasing");
     expect(hrefs("kitchen", new Set(["/donations"]))).not.toContain("/donations");
+  });
+});
+
+describe("password rules", () => {
+  it("accepts a good matching password", () => expect(checkNewPassword("Sai-Seva-2026!", "Sai-Seva-2026!")).toBeNull());
+  it("rejects short, mismatched and repeated-character passwords", () => {
+    expect(checkNewPassword("short", "short")).toMatch(/at least 10/);
+    expect(checkNewPassword("Sai-Seva-2026!", "Sai-Seva-2027!")).toMatch(/do not match/);
+    expect(checkNewPassword("aaaaaaaaaaaa", "aaaaaaaaaaaa")).toMatch(/repeated/);
   });
 });

@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 
 // Routes reachable without a session. Public forms are protected by Upstash rate limits instead.
-const PUBLIC = [/^\/login/, /^\/auth\//, /^\/book(\/|$)/, /^\/checkin(\/|$)/, /^\/api\/public\//, /^\/api\/jobs\//, /^\/health/, /^\/manifest/, /^\/logo/];
+const PUBLIC = [/^\/login/, /^\/auth\//, /^\/reset-password/, /^\/book(\/|$)/, /^\/checkin(\/|$)/, /^\/api\/public\//, /^\/api\/jobs\//, /^\/health/, /^\/manifest/, /^\/logo/];
 
 export async function proxy(req: NextRequest) {
   let res = NextResponse.next({ request: req });
